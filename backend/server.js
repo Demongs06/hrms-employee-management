@@ -171,8 +171,16 @@ async function bootstrapUsers() {
   console.log("Demo employee created:", employeeEmail);
 }
 
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", database: db ? "connected" : "disconnected" });
+app.get("/api/health", async (req, res) => {
+  try {
+    if (!db || !mongoClient) {
+      return res.status(503).json({ status: "unavailable", database: "disconnected" });
+    }
+    await db.admin().ping();
+    return res.json({ status: "ok", database: "connected" });
+  } catch {
+    return res.status(503).json({ status: "unavailable", database: "disconnected" });
+  }
 });
 
 app.post("/api/login", loginRateLimit, async (req, res) => {
