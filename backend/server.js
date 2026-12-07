@@ -87,13 +87,16 @@ const loginRateLimit = (req, res, next) => {
   return next();
 };
 
-const requireAuth = (req, res, next) => {
-  const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+const requireAuth = async (req, res, next) => {
+  const token = req.headers.authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!token) return res.status(401).json({ message: "Authentication required" });
   try {
-    req.user = jwt.verify(token, JWT_SECRET, {
-      issuer: "hrms-api", audience: "hrms-web"
+    const session = jwt.verify(token, JWT_SECRET, {
+      issuer: "hrms-api", audience: "hrms-web", algorithms: ["HS256"]
     });
+    const employee = await employees.findOne({ id: session.id, role: session.role });
+    if (!employee) return res.status(401).json({ message: "Account is no longer active. Please sign in again." });
+    req.user = { id: employee.id, role: employee.role };
     return next();
   } catch {
     return res.status(401).json({ message: "Session expired. Please log in again." });
