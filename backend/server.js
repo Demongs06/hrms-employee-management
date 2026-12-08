@@ -88,7 +88,7 @@ const loginRateLimit = (req, res, next) => {
 };
 
 const requireAuth = async (req, res, next) => {
-  const token = req.headers.authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return res.status(401).json({ message: "Authentication required" });
   try {
     const session = jwt.verify(token, JWT_SECRET, {
