@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
@@ -17,36 +17,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --global npm@latest
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
 
       - name: Audit and test backend
+        working-directory: backend
         run: |
-          cd backend
-          npm install
-          npm audit fix
+          npm ci
           npm audit --audit-level=moderate
           npm test
 
       - name: Audit, test and build frontend
+        working-directory: frontend
         run: |
-          cd frontend
-          rm -f package-lock.json
-          npm install
-          npm update
+          npm ci
           npm audit --audit-level=moderate
           npm run test -- --run
           npm run build
-
-      - name: Save refreshed dependency lockfiles
-        if: github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/package-lock.json frontend/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Dependency lockfiles are already up to date."
-          else
-            git commit -m "Update dependency lockfiles after security fixes"
-            git pull --rebase origin main
-            git push
-          fi
